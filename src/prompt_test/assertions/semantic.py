@@ -116,7 +116,7 @@ def _embed_with_sentence_transformers(
     except ImportError as exc:
         msg = (
             "sentence-transformers is not installed. "
-            "Install with: pip install 'prompt-test[semantic]'"
+            "Install with: pip install 'pytest-prompt-test[semantic]'"
         )
         raise ImportError(msg) from exc
 

@@ -9,20 +9,20 @@ Install the lightweight base package (Python 3.11+):
 === "uv"
 
     ```bash
-    uv add --dev prompt-test
+    uv add --dev pytest-prompt-test
     ```
 
 === "pip"
 
     ```bash
-    pip install prompt-test
+    pip install pytest-prompt-test
     ```
 
 Optional extras are available for cloud SDKs or local transformer embeddings:
 
 ```bash
-pip install "prompt-test[openai,anthropic,gemini]"
-pip install "prompt-test[semantic]"
+pip install "pytest-prompt-test[openai,anthropic,gemini]"
+pip install "pytest-prompt-test[semantic]"
 ```
 
 ## Scaffold a Project

@@ -3,7 +3,7 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "prompt-test"
+name = "pytest-prompt-test"
 version = "0.1.0"
 description = "pytest for prompts. Catch LLM regressions before your users do."
 readme = "README.md"

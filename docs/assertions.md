@@ -48,7 +48,7 @@ result.assert_json_schema(
 
 - `semantic_similar(expected, *, threshold=0.8, embedder=None, model=None)` — Computes cosine similarity between the model output and `expected`.
   - Uses the active `EmbeddingProvider` (e.g., `OllamaProvider`, `OpenAIProvider`, `MockProvider`) when available.
-  - Supports optional local transformer embeddings via `prompt-test[semantic]` (`sentence-transformers`).
+  - Supports optional local transformer embeddings via `pytest-prompt-test[semantic]` (`sentence-transformers`).
   - Falls back to a fast, zero-dependency lexical + character n-gram cosine similarity scorer so base installs work offline with zero heavy dependencies.
 
 ### Model-Graded Rubric (`llm_judge`)

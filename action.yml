@@ -44,7 +44,7 @@ inputs:
   package-spec:
     description: "Package specifier to install when not running inside a project with prompt-test."
     required: false
-    default: "prompt-test"
+    default: "pytest-prompt-test"
   github-token:
     description: "GitHub token with pull-requests: write permission for sticky PR comments."
     required: false

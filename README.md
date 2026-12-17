@@ -15,7 +15,7 @@
   <a href="https://github.com/azidovex/prompt-test">
     <img src="https://img.shields.io/badge/coverage-92%25-brightgreen" alt="Coverage" />
   </a>
-  <a href="https://pypi.org/project/prompt-test/">
+  <a href="https://pypi.org/project/pytest-prompt-test/">
     <img src="https://img.shields.io/badge/pypi-v0.1.0%20(coming%20soon)-blue" alt="PyPI" />
   </a>
   <a href="https://www.python.org/downloads/">
@@ -68,10 +68,10 @@ Shipping LLM features today feels like shipping software without unit tests:
 ### Option A: Install in an existing Python 3.11+ project
 
 ```bash
-uv add --dev prompt-test
+uv add --dev pytest-prompt-test
 # Pre-PyPI release (install directly from GitHub today):
 # uv add --dev git+https://github.com/azidovex/prompt-test.git
-# or: pip install prompt-test
+# or: pip install pytest-prompt-test
 
 prompt-test init
 prompt-test run -v
@@ -96,8 +96,8 @@ uv run pytest --prompt-model ollama:llama3.2
 Optional extras for cloud SDKs or local transformer embeddings:
 
 ```bash
-pip install "prompt-test[openai,anthropic,gemini]"
-pip install "prompt-test[semantic]"
+pip install "pytest-prompt-test[openai,anthropic,gemini]"
+pip install "pytest-prompt-test[semantic]"
 ```
 
 ---
