@@ -1,0 +1,83 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in prompt-test
+title: "[bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! Please make sure not to paste any API keys or secrets below.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A clear and concise description of what the bug is.
+      placeholder: Describe what went wrong...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Minimal test file, CLI command, or code snippet to reproduce the behavior.
+      placeholder: |
+        ```python
+        import pytest
+
+        def test_example(prompt_runner):
+            ...
+        ```
+        Command: `pytest -v`
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior / Logs
+      description: Paste any traceback, pytest output, or error logs (with secrets redacted).
+      render: shell
+
+  - type: input
+    id: version
+    attributes:
+      label: prompt-test Version
+      placeholder: "e.g. 0.1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: python-version
+    attributes:
+      label: Python Version
+      placeholder: "e.g. 3.12.7"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: provider
+    attributes:
+      label: Provider / Model (if applicable)
+      placeholder: "e.g. openai/gpt-4o-mini, anthropic/claude-3-5-sonnet, ollama/llama3.2, mock"

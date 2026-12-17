@@ -1,0 +1,43 @@
+name: Feature Request
+description: Suggest a new assertion, provider, CLI feature, or improvement for prompt-test
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to make `prompt-test` better? Share the problem you're solving and how you'd like it to work.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Motivation
+      description: What problem does this feature solve? Why is it hard or impossible today?
+      placeholder: I'm trying to test...
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the feature or API you would like to see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: example
+    attributes:
+      label: API / CLI Example (optional)
+      description: Show how you envision using this feature in pytest or the CLI.
+      placeholder: |
+        ```python
+        def test_my_prompt(prompt_runner):
+            ...
+        ```
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered (optional)
+      description: Any workarounds or alternative designs you've thought about.
