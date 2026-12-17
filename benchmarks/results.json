@@ -1,0 +1,88 @@
+{
+  "prompt_test_version": "0.1.0",
+  "measured_at_utc": "2026-12-17T16:05:49.743176+00:00",
+  "python_version": "3.12.16",
+  "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "sqlite_cache": {
+    "num_prompts": 40,
+    "simulated_llm_latency_ms": 50.0,
+    "cold_total_ms": 2582.93,
+    "cold_avg_ms_per_prompt": 64.57,
+    "cold_cache_misses": 40,
+    "warm_total_ms": 173.93,
+    "warm_avg_ms_per_prompt": 4.348,
+    "warm_p50_ms": 3.264,
+    "warm_cache_hits": 40,
+    "warm_hit_rate": 1.0,
+    "speedup_factor": 14.9,
+    "warm_runner_ops_per_sec": 230.0,
+    "raw_cache_reads": 1000,
+    "raw_cache_get_ops_per_sec": 523.0,
+    "raw_cache_get_p50_ms": 1.7263,
+    "raw_cache_get_p95_ms": 3.3348,
+    "db_size_bytes": 1116336
+  },
+  "flakiness_detection": {
+    "controlled_trials_n": 20,
+    "controlled_all_exact": true,
+    "controlled_cases": [
+      {
+        "expected_pass_rate": 0.0,
+        "measured_pass_rate": 0.0,
+        "expected_flakiness": 0.0,
+        "measured_flakiness": 0.0,
+        "exact_match": true,
+        "gate_passed_at_min_16": false
+      },
+      {
+        "expected_pass_rate": 0.1,
+        "measured_pass_rate": 0.1,
+        "expected_flakiness": 0.2,
+        "measured_flakiness": 0.2,
+        "exact_match": true,
+        "gate_passed_at_min_16": false
+      },
+      {
+        "expected_pass_rate": 0.2,
+        "measured_pass_rate": 0.2,
+        "expected_flakiness": 0.4,
+        "measured_flakiness": 0.4,
+        "exact_match": true,
+        "gate_passed_at_min_16": false
+      },
+      {
+        "expected_pass_rate": 0.5,
+        "measured_pass_rate": 0.5,
+        "expected_flakiness": 1.0,
+        "measured_flakiness": 1.0,
+        "exact_match": true,
+        "gate_passed_at_min_16": false
+      },
+      {
+        "expected_pass_rate": 0.8,
+        "measured_pass_rate": 0.8,
+        "expected_flakiness": 0.4,
+        "measured_flakiness": 0.4,
+        "exact_match": true,
+        "gate_passed_at_min_16": true
+      },
+      {
+        "expected_pass_rate": 1.0,
+        "measured_pass_rate": 1.0,
+        "expected_flakiness": 0.0,
+        "measured_flakiness": 0.0,
+        "exact_match": true,
+        "gate_passed_at_min_16": true
+      }
+    ],
+    "monte_carlo": {
+      "suites": 200,
+      "n_trials": 10,
+      "min_pass": 8,
+      "stable_prompt_true_pass_rate": 0.95,
+      "stable_suite_pass_rate": 0.995,
+      "degraded_prompt_true_pass_rate": 0.5,
+      "degraded_regression_caught_rate": 0.96
+    }
+  }
+}
