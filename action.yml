@@ -1,0 +1,255 @@
+name: "prompt-test"
+description: "Run prompt-test regressions, generate HTML/JUnit reports, and post a sticky PR diff comment."
+branding:
+  icon: "check-circle"
+  color: "blue"
+
+inputs:
+  python-version:
+    description: "Python version to install."
+    required: false
+    default: "3.12"
+  pytest-args:
+    description: "Additional arguments passed to `prompt-test run` (forwarded to pytest)."
+    required: false
+    default: ""
+  base-ref:
+    description: "Git ref to diff against (defaults to PR base branch or HEAD~1)."
+    required: false
+    default: ""
+  baseline-file:
+    description: "Optional path to a baseline RunSummary JSON file (overrides base-ref)."
+    required: false
+    default: ""
+  fail-on-regression:
+    description: "Fail the action if prompt regressions are detected."
+    required: false
+    default: "true"
+  html-report:
+    description: "Output path for the standalone HTML report."
+    required: false
+    default: "prompt-test-report.html"
+  junit-report:
+    description: "Output path for the CI-ready JUnit XML report."
+    required: false
+    default: "prompt-test-junit.xml"
+  comment-on-pr:
+    description: "Post or update a single sticky PR comment with the Markdown diff table."
+    required: false
+    default: "true"
+  working-directory:
+    description: "Working directory in which to run prompt-test."
+    required: false
+    default: "."
+  package-spec:
+    description: "Package specifier to install when not running inside a project with prompt-test."
+    required: false
+    default: "prompt-test"
+  github-token:
+    description: "GitHub token with pull-requests: write permission for sticky PR comments."
+    required: false
+    default: "${{ github.token }}"
+
+outputs:
+  html-report:
+    description: "Path to the generated standalone HTML report."
+    value: ${{ steps.reports.outputs.html-report }}
+  junit-report:
+    description: "Path to the generated JUnit XML report."
+    value: ${{ steps.reports.outputs.junit-report }}
+  has-regressions:
+    description: "Whether regressions were detected against the baseline ('true' or 'false')."
+    value: ${{ steps.diff.outputs.has-regressions }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v5
+      with:
+        enable-cache: true
+
+    - name: Install prompt-test
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PACKAGE_SPEC: ${{ inputs.package-spec }}
+      run: |
+        set -euo pipefail
+        if [ -f "pyproject.toml" ]; then
+          uv sync --all-extras --no-dev || uv sync
+          if ! uv run prompt-test --version >/dev/null 2>&1; then
+            uv pip install "$PACKAGE_SPEC"
+          fi
+        else
+          uv venv
+          uv pip install "$PACKAGE_SPEC"
+        fi
+
+    - name: Run prompt-test suite
+      id: run-tests
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PYTEST_ARGS: ${{ inputs.pytest-args }}
+      run: |
+        set -uo pipefail
+        # shellcheck disable=SC2086
+        uv run prompt-test run --report-json .prompt_test_cache/last_run.json $PYTEST_ARGS
+        EXIT_CODE=$?
+        echo "exit-code=${EXIT_CODE}" >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Generate HTML and JUnit reports
+      id: reports
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        HTML_REPORT: ${{ inputs.html-report }}
+        JUNIT_REPORT: ${{ inputs.junit-report }}
+      run: |
+        set -euo pipefail
+        if [ -f ".prompt_test_cache/last_run.json" ]; then
+          uv run prompt-test report \
+            --input .prompt_test_cache/last_run.json \
+            --html "$HTML_REPORT" \
+            --junit "$JUNIT_REPORT"
+        fi
+        echo "html-report=${HTML_REPORT}" >> "$GITHUB_OUTPUT"
+        echo "junit-report=${JUNIT_REPORT}" >> "$GITHUB_OUTPUT"
+
+    - name: Compute diff against baseline
+      id: diff
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BASE_REF: ${{ inputs.base-ref }}
+        BASELINE_FILE: ${{ inputs.baseline-file }}
+        PR_BASE_REF: ${{ github.base_ref }}
+      run: |
+        set -uo pipefail
+        DIFF_MD="prompt-test-diff.md"
+        HAS_REGRESSIONS="false"
+
+        if [ ! -f ".prompt_test_cache/last_run.json" ]; then
+          {
+            echo "<!-- prompt-test-diff -->"
+            echo "## \`prompt-test\` Summary"
+            echo ""
+            echo "_No \`.prompt_test_cache/last_run.json\` report was generated._"
+          } > "$DIFF_MD"
+          echo "has-regressions=false" >> "$GITHUB_OUTPUT"
+          echo "diff-file=${DIFF_MD}" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        DIFF_CMD=(uv run prompt-test diff --current .prompt_test_cache/last_run.json --format markdown --output "$DIFF_MD" --fail-on-regression)
+        if [ -n "$BASELINE_FILE" ] && [ -f "$BASELINE_FILE" ]; then
+          DIFF_CMD+=(--baseline "$BASELINE_FILE")
+        else
+          RESOLVED_REF="$BASE_REF"
+          if [ -z "$RESOLVED_REF" ]; then
+            if [ -n "$PR_BASE_REF" ]; then
+              RESOLVED_REF="origin/${PR_BASE_REF}"
+            else
+              RESOLVED_REF="HEAD~1"
+            fi
+          fi
+          DIFF_CMD+=("$RESOLVED_REF" --no-worktree)
+        fi
+
+        if "${DIFF_CMD[@]}"; then
+          HAS_REGRESSIONS="false"
+        else
+          if [ -f "$DIFF_MD" ]; then
+            HAS_REGRESSIONS="true"
+          else
+            {
+              echo "<!-- prompt-test-diff -->"
+              echo "## \`prompt-test\` Summary"
+              echo ""
+              echo "_No baseline found for comparison yet. Commit \`.prompt_test_baseline.json\` or provide \`baseline-file\` to enable regression diffs._"
+            } > "$DIFF_MD"
+            HAS_REGRESSIONS="false"
+          fi
+        fi
+
+        if [ -f "$DIFF_MD" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          cat "$DIFF_MD" >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+        echo "has-regressions=${HAS_REGRESSIONS}" >> "$GITHUB_OUTPUT"
+        echo "diff-file=${DIFF_MD}" >> "$GITHUB_OUTPUT"
+
+    - name: Post or update sticky PR comment
+      if: ${{ github.event_name == 'pull_request' && inputs.comment-on-pr == 'true' }}
+      uses: actions/github-script@v7
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require("fs");
+          const path = require("path");
+          const diffFile = path.join(
+            process.env.WORKING_DIR || ".",
+            process.env.DIFF_FILE || "prompt-test-diff.md"
+          );
+          if (!fs.existsSync(diffFile)) {
+            core.info("No diff markdown file found; skipping PR comment.");
+            return;
+          }
+          const body = fs.readFileSync(diffFile, "utf8");
+          const marker = "<!-- prompt-test-diff -->";
+          const { owner, repo } = context.repo;
+          const issue_number = context.issue.number;
+
+          const comments = await github.paginate(github.rest.issues.listComments, {
+            owner,
+            repo,
+            issue_number,
+          });
+          const existing = comments.find(
+            (c) => typeof c.body === "string" && c.body.includes(marker)
+          );
+
+          if (existing) {
+            await github.rest.issues.updateComment({
+              owner,
+              repo,
+              comment_id: existing.id,
+              body,
+            });
+            core.info(`Updated sticky prompt-test comment #${existing.id}`);
+          } else {
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number,
+              body,
+            });
+            core.info("Created new sticky prompt-test PR comment");
+          }
+      env:
+        WORKING_DIR: ${{ inputs.working-directory }}
+        DIFF_FILE: ${{ steps.diff.outputs.diff-file }}
+
+    - name: Enforce exit status and regression gate
+      shell: bash
+      env:
+        PYTEST_EXIT: ${{ steps.run-tests.outputs.exit-code }}
+        HAS_REGRESSIONS: ${{ steps.diff.outputs.has-regressions }}
+        FAIL_ON_REGRESSION: ${{ inputs.fail-on-regression }}
+      run: |
+        set -euo pipefail
+        if [ "$FAIL_ON_REGRESSION" = "true" ] && [ "$HAS_REGRESSIONS" = "true" ]; then
+          echo "::error::prompt-test detected prompt regressions against baseline."
+          exit 1
+        fi
+        if [ "$PYTEST_EXIT" != "0" ]; then
+          echo "::error::prompt-test pytest suite exited with code ${PYTEST_EXIT}."
+          exit "$PYTEST_EXIT"
+        fi
