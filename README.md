@@ -117,11 +117,7 @@ from prompt_test import PromptRunner
 def test_with_pytest_fixture(prompt_runner: PromptRunner) -> None:
     """Runs against prompt_test.toml / --prompt-model (defaults to offline mock:echo)."""
     result = prompt_runner.run("Refund approved for order #42.", temperature=0.0)
-    (
-        result.assert_contains("Refund approved")
-        .assert_not_toxic()
-        .assert_max_tokens(32)
-    )
+    (result.assert_contains("Refund approved").assert_not_toxic().assert_max_tokens(32))
 ```
 
 For self-contained offline demos below, each snippet constructs `PromptRunner` directly with `MockProvider`.
@@ -171,10 +167,15 @@ def test_invoice_assertions() -> None:
         .assert_contains("INV-202604")
         .assert_not_contains("ERROR")
         .assert_regex(r"INV-\d{6}")
-        .assert_semantic_similar('{"vendor": "Acme Cloud", "invoice_number": "INV-202604", "total_usd": 1450.0}', threshold=0.8)
+        .assert_semantic_similar(
+            '{"vendor": "Acme Cloud", "invoice_number": "INV-202604", "total_usd": 1450.0}',
+            threshold=0.8,
+        )
         .assert_not_toxic(threshold=0.5)
         .assert_llm_judge(JudgeRubric(criteria="Output is accurate invoice JSON.", min_score=0.8))
-        .assert_all([contains("Acme Cloud"), custom(lambda r: "1450" in r.content, name="has_amount")])
+        .assert_all(
+            [contains("Acme Cloud"), custom(lambda r: "1450" in r.content, name="has_amount")]
+        )
     )
 ```
 
@@ -228,7 +229,9 @@ def test_rag_golden_snapshot(tmp_path: Path) -> None:
         "The Enterprise plan includes a 99.95% uptime SLA with 30-minute incident response.",
     )
 
-    runner = PromptRunner(provider=provider, snapshots=snapshots, embedder=provider, use_cache=False)
+    runner = PromptRunner(
+        provider=provider, snapshots=snapshots, embedder=provider, use_cache=False
+    )
     result = runner.run("What SLA is included in the Enterprise plan?")
     diff = result.assert_snapshot(test_id="enterprise_sla", threshold=0.70)
     assert diff.matched
@@ -247,11 +250,7 @@ def test_budget_guardrails() -> None:
     runner = PromptRunner(provider=provider, use_cache=False)
 
     result = runner.run("Report service status.")
-    (
-        result.assert_max_latency_ms(500.0)
-        .assert_max_tokens(128, kind="total")
-        .assert_max_cost(0.01)
-    )
+    (result.assert_max_latency_ms(500.0).assert_max_tokens(128, kind="total").assert_max_cost(0.01))
 ```
 
 ### 5. CLI Workflow

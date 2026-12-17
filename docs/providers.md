@@ -29,6 +29,7 @@ Or per test using the `@pytest.mark.prompt_model` marker:
 ```python
 import pytest
 
+
 @pytest.mark.prompt_model("ollama:llama3.2")
 def test_local_summary(prompt_runner):
     result = prompt_runner.run("Summarize this paragraph in one sentence.")

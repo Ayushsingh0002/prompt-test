@@ -62,9 +62,7 @@ TICKET_SCHEMA = {
 def test_ticket_classifier() -> None:
     provider = MockProvider(
         responses={
-            "Classify: I was billed twice!": json.dumps(
-                {"category": "billing", "priority": "high"}
-            )
+            "Classify: I was billed twice!": json.dumps({"category": "billing", "priority": "high"})
         }
     )
     runner = PromptRunner(provider=provider)

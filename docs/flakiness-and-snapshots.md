@@ -9,6 +9,7 @@ Decorate any pytest function with `@pytest.mark.prompt_trials(n=5, min_pass=4)`:
 ```python
 import pytest
 
+
 @pytest.mark.prompt_trials(n=5, min_pass=4)
 def test_support_cancellation_tone(prompt_runner):
     result = prompt_runner.run(
