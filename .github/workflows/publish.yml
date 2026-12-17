@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/prompt-test
+      url: https://pypi.org/p/pytest-prompt-test
     permissions:
       id-token: write
     steps:

@@ -284,7 +284,7 @@ class TestOtherModels:
         assert cfg.redact_secrets is True
         assert isinstance(cfg.cache, CacheConfig)
         assert isinstance(cfg.budget, BudgetConfig)
-        assert __version__ == "0.1.0"
+        assert __version__ == "0.1.1"
 
 
 class TestBaseProviderAndProtocols:

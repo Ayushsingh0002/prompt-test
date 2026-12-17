@@ -16,7 +16,7 @@
     <img src="https://img.shields.io/badge/coverage-92%25-brightgreen" alt="Coverage" />
   </a>
   <a href="https://pypi.org/project/pytest-prompt-test/">
-    <img src="https://img.shields.io/badge/pypi-v0.1.0%20(coming%20soon)-blue" alt="PyPI" />
+    <img src="https://img.shields.io/pypi/v/pytest-prompt-test" alt="PyPI" />
   </a>
   <a href="https://www.python.org/downloads/">
     <img src="https://img.shields.io/badge/python-3.11%2B-blue" alt="Python 3.11+" />
@@ -69,8 +69,6 @@ Shipping LLM features today feels like shipping software without unit tests:
 
 ```bash
 uv add --dev pytest-prompt-test
-# Pre-PyPI release (install directly from GitHub today):
-# uv add --dev git+https://github.com/azidovex/prompt-test.git
 # or: pip install pytest-prompt-test
 
 prompt-test init
@@ -294,7 +292,7 @@ Each tool in the LLM evaluation ecosystem solves a slightly different problem. H
 
 ## GitHub Action CI
 
-Drop `azidovex/prompt-test@v0.1.0` into any workflow to run prompt regression tests, generate HTML/JUnit reports (exposed as action outputs for artifact upload), and post a single sticky PR diff comment (zero paid services):
+Drop `azidovex/prompt-test@v0.1.1` into any workflow to run prompt regression tests, generate HTML/JUnit reports (exposed as action outputs for artifact upload), and post a single sticky PR diff comment (zero paid services):
 
 ```yaml
 name: Prompt Regressions
@@ -314,7 +312,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: azidovex/prompt-test@v0.1.0
+      - uses: azidovex/prompt-test@v0.1.1
         with:
           pytest-args: "tests/"
           fail-on-regression: "true"

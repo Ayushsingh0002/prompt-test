@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-17
+
+### Changed
+
+- Initial PyPI release published under the distribution name `pytest-prompt-test` via GitHub Actions Trusted Publishing (CLI `prompt-test`, `pytest11` plugin, and Python package `prompt_test` remain unchanged).
+- Updated installation instructions, GitHub Action `package-spec` default, and PyPI badges for `pytest-prompt-test`.
+
 ## [0.1.0] - 2026-12-17
 
 ### Added
@@ -40,5 +47,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Reproducible SQLite cache and flakiness detection benchmarks in `benchmarks/run_benchmarks.py`.
   - Full `mkdocs-material` documentation site under `docs/` and GitHub Actions workflows for CI, Docs, and PyPI Trusted Publishing.
 
-[Unreleased]: https://github.com/azidovex/prompt-test/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/azidovex/prompt-test/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/azidovex/prompt-test/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/azidovex/prompt-test/releases/tag/v0.1.0

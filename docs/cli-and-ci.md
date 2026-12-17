@@ -94,7 +94,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: azidovex/prompt-test@v0.1.0
+      - uses: azidovex/prompt-test@v0.1.1
         with:
           pytest-args: "tests/"
           fail-on-regression: "true"
