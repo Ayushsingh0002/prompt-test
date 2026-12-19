@@ -213,3 +213,173 @@ class OpenAIProvider(HTTPProviderBase):
     def estimate_cost(self, model: str, usage: TokenUsage) -> float:
         """Estimate USD cost for *usage* on OpenAI *model*."""
         return estimate_cost(f"{self.name}:{model}", usage)
+
+
+class GroqProvider(OpenAIProvider):
+    """OpenAI-compatible provider preset for Groq Cloud.
+
+    Reads ``GROQ_API_KEY`` from the environment when *api_key* is omitted.
+    Default base URL: ``https://api.groq.com/openai/v1``
+    Default model: ``llama-3.3-70b-versatile``
+    """
+
+    name: str = "groq"
+
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        base_url: str = "https://api.groq.com/openai/v1",
+        default_model: str = "llama-3.3-70b-versatile",
+        default_embedding_model: str = "text-embedding-3-small",
+        organization: str | None = None,
+        timeout_seconds: float = 60.0,
+        retry_config: RetryConfig | None = None,
+        client: httpx.Client | None = None,
+        async_client: httpx.AsyncClient | None = None,
+    ) -> None:
+        resolved_key = api_key if api_key is not None else resolve_provider_api_key("groq")
+        if not resolved_key or not resolved_key.strip():
+            msg = (
+                "Missing Groq API key. Set the GROQ_API_KEY environment variable "
+                "or pass api_key explicitly."
+            )
+            raise ProviderConfigError(msg, provider=self.name)
+        super().__init__(
+            api_key=resolved_key,
+            base_url=base_url,
+            default_model=default_model,
+            default_embedding_model=default_embedding_model,
+            organization=organization,
+            timeout_seconds=timeout_seconds,
+            retry_config=retry_config,
+            client=client,
+            async_client=async_client,
+        )
+
+
+class TogetherProvider(OpenAIProvider):
+    """OpenAI-compatible provider preset for Together AI.
+
+    Reads ``TOGETHER_API_KEY`` or ``TOGETHERAI_API_KEY`` from env when omitted.
+    Default base URL: ``https://api.together.xyz/v1``
+    Default model: ``meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo``
+    """
+
+    name: str = "together"
+
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        base_url: str = "https://api.together.xyz/v1",
+        default_model: str = "meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo",
+        default_embedding_model: str = "BAAI/bge-large-en-v1.5",
+        organization: str | None = None,
+        timeout_seconds: float = 60.0,
+        retry_config: RetryConfig | None = None,
+        client: httpx.Client | None = None,
+        async_client: httpx.AsyncClient | None = None,
+    ) -> None:
+        resolved_key = (
+            api_key
+            if api_key is not None
+            else (resolve_provider_api_key("together") or resolve_provider_api_key("togetherai"))
+        )
+        if not resolved_key or not resolved_key.strip():
+            msg = (
+                "Missing Together API key. Set the TOGETHER_API_KEY environment variable "
+                "or pass api_key explicitly."
+            )
+            raise ProviderConfigError(msg, provider=self.name)
+        super().__init__(
+            api_key=resolved_key,
+            base_url=base_url,
+            default_model=default_model,
+            default_embedding_model=default_embedding_model,
+            organization=organization,
+            timeout_seconds=timeout_seconds,
+            retry_config=retry_config,
+            client=client,
+            async_client=async_client,
+        )
+
+
+class VLLMProvider(OpenAIProvider):
+    """OpenAI-compatible provider preset for local or remote vLLM servers.
+
+    Reads ``VLLM_API_KEY`` from env (defaults to ``"EMPTY"`` if omitted).
+    Default base URL: ``http://localhost:8000/v1``
+    Default model: ``default``
+    """
+
+    name: str = "vllm"
+
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        base_url: str = "http://localhost:8000/v1",
+        default_model: str = "default",
+        default_embedding_model: str = "default",
+        organization: str | None = None,
+        timeout_seconds: float = 60.0,
+        retry_config: RetryConfig | None = None,
+        client: httpx.Client | None = None,
+        async_client: httpx.AsyncClient | None = None,
+    ) -> None:
+        resolved_key = (
+            api_key if api_key is not None else (resolve_provider_api_key("vllm") or "EMPTY")
+        )
+        super().__init__(
+            api_key=resolved_key,
+            base_url=base_url,
+            default_model=default_model,
+            default_embedding_model=default_embedding_model,
+            organization=organization,
+            timeout_seconds=timeout_seconds,
+            retry_config=retry_config,
+            client=client,
+            async_client=async_client,
+        )
+
+
+class LMStudioProvider(OpenAIProvider):
+    """OpenAI-compatible provider preset for local LM Studio servers.
+
+    Reads ``LMSTUDIO_API_KEY`` from env (defaults to ``"lm-studio"`` if omitted).
+    Default base URL: ``http://localhost:1234/v1``
+    Default model: ``default``
+    """
+
+    name: str = "lmstudio"
+
+    def __init__(
+        self,
+        *,
+        api_key: str | None = None,
+        base_url: str = "http://localhost:1234/v1",
+        default_model: str = "default",
+        default_embedding_model: str = "default",
+        organization: str | None = None,
+        timeout_seconds: float = 60.0,
+        retry_config: RetryConfig | None = None,
+        client: httpx.Client | None = None,
+        async_client: httpx.AsyncClient | None = None,
+    ) -> None:
+        resolved_key = (
+            api_key
+            if api_key is not None
+            else (resolve_provider_api_key("lmstudio") or "lm-studio")
+        )
+        super().__init__(
+            api_key=resolved_key,
+            base_url=base_url,
+            default_model=default_model,
+            default_embedding_model=default_embedding_model,
+            organization=organization,
+            timeout_seconds=timeout_seconds,
+            retry_config=retry_config,
+            client=client,
+            async_client=async_client,
+        )
