@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from prompt_test.providers._tool_calls import tool_metadata
 from prompt_test.providers.base import HTTPProviderBase, RetryConfig
 from prompt_test.types import PromptRequest, PromptResponse, ProviderError, TokenUsage
 
@@ -124,7 +125,10 @@ class OllamaProvider(HTTPProviderBase):
             cost_usd=0.0,
             cached=False,
             finish_reason=str(finish_reason) if finish_reason is not None else None,
-            raw_metadata={"done": bool(data.get("done", True))},
+            raw_metadata={
+                **({"done": bool(data.get("done", True))}),
+                **tool_metadata(message.get("tool_calls")),
+            },
         )
 
     def _parse_embedding(self, data: dict[str, Any]) -> list[float]:

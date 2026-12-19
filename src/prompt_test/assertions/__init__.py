@@ -44,6 +44,8 @@ from prompt_test.assertions.structured import (
     assert_json_schema,
     extract_json_text,
     json_schema,
+    tool_call_order,
+    tool_called,
 )
 from prompt_test.assertions.text import (
     assert_contains,
@@ -94,4 +96,6 @@ __all__ = [
     "regex_match",
     "semantic_similar",
     "semantic_similarity",
+    "tool_call_order",
+    "tool_called",
 ]

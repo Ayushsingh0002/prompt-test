@@ -9,6 +9,7 @@ import httpx
 
 from prompt_test.config import resolve_provider_api_key
 from prompt_test.costs import estimate_cost
+from prompt_test.providers._tool_calls import tool_metadata
 from prompt_test.providers.base import HTTPProviderBase, RetryConfig
 from prompt_test.types import (
     PromptRequest,
@@ -146,7 +147,10 @@ class AnthropicProvider(HTTPProviderBase):
             cost_usd=self.estimate_cost(model_name, usage),
             cached=False,
             finish_reason=str(stop_reason) if stop_reason is not None else None,
-            raw_metadata={"id": str(data["id"])} if "id" in data else {},
+            raw_metadata={
+                **({"id": str(data["id"])} if "id" in data else {}),
+                **tool_metadata(blocks, anthropic=True),
+            },
         )
 
     def generate(self, request: PromptRequest) -> PromptResponse:

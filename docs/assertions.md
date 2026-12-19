@@ -91,3 +91,25 @@ result.assert_all(
     ]
 )
 ```
+
+## Tool calls
+
+OpenAI, Anthropic, Ollama and mock responses expose ordered calls in
+`response.raw_metadata["tool_calls"]` when present. Each call has a name and
+an arguments object. Malformed arguments become `None` and fail schema checks.
+
+```python
+from prompt_test import tool_called, tool_call_order
+
+schema = {"type": "object", "required": ["city"]}
+tool_called("weather", schema).assert_pass(response)
+tool_call_order(["weather", "summarize"]).assert_pass(response)
+
+# Or chain checks on a PromptTestResult.
+result.assert_tool_called("weather", schema).assert_tool_call_order(["weather", "summarize"])
+```
+
+A single matching invocation satisfies `tool_called`. Order checks compare
+the complete sequence, including duplicates. To test without a live model,
+pass `tool_calls=[{"name": "weather", "arguments": {"city": "Delhi"}}]` to
+`MockProvider`. These assertions inspect calls without executing tools.

@@ -40,10 +40,15 @@ from prompt_test.assertions import (
     regex_match,
     semantic_similar,
     semantic_similarity,
+    tool_call_order,
+    tool_called,
 )
+from prompt_test.providers import AnthropicProvider, MockProvider, OllamaProvider, OpenAIProvider
+from prompt_test.runner import PromptTestResult
 from prompt_test.types import (
     AssertionResult,
     PromptAssertionError,
+    PromptRequest,
     PromptResponse,
     TokenUsage,
 )
@@ -371,3 +376,64 @@ class TestBudgetAssertions:
             assert_max_cost(sample_response, 0.00001)
         with pytest.raises(ValueError, match="Cost limit"):
             max_cost(-0.01)
+
+
+def test_mock_tools(sample_request: PromptRequest) -> None:
+    provider = MockProvider(
+        tool_calls=[
+            {"name": "lookup", "arguments": {}},
+            {"name": "lookup", "arguments": {"id": 42}},
+            {"name": "save", "arguments": {}},
+        ]
+    )
+    response = provider.generate(sample_request)
+    result = PromptTestResult(request=sample_request, response=response)
+    schema = {"type": "object", "required": ["id"]}
+    result.assert_tool_called("lookup", schema).assert_tool_call_order(["lookup", "lookup", "save"])
+    assert not tool_call_order(["save", "lookup"]).evaluate(response).passed
+    assert not tool_called("lookup", {"type": "invalid"}).evaluate(response).passed
+    assert not tool_called("lookup").evaluate("no calls").passed
+    assert tool_call_order([]).evaluate("no calls").passed
+
+
+def test_tool_argument_failures_are_private(sample_request: PromptRequest) -> None:
+    secret = "sk-proj-" + "aBcDeFgHiJkLmNoPqRsTuVwX"
+    response = MockProvider(tool_calls=[{"name": secret, "arguments": "broken"}]).generate(
+        sample_request
+    )
+    for assertion in (tool_called(secret, {}), tool_call_order(["lookup"])):
+        result = assertion.evaluate(response)
+        assert not result.passed
+        assert secret not in result.model_dump_json()
+
+
+def test_provider_tool_normalization() -> None:
+    args = {"city": "Delhi"}
+    call = {"name": "weather", "arguments": args}
+    openai = OpenAIProvider(api_key="test")
+    anthropic = AnthropicProvider(api_key="test")
+    ollama = OllamaProvider()
+    with openai, anthropic, ollama:
+        message = {
+            "content": None,
+            "tool_calls": [{"function": {"name": "weather", "arguments": '{"city":"Delhi"}'}}],
+        }
+        responses = [
+            openai._parse_chat_response({"choices": [{"message": message}]}, "test", 0),
+            anthropic._parse_response(
+                {
+                    "content": [
+                        {"type": "text", "text": "Hi"},
+                        {"type": "tool_use", "name": "weather", "input": args},
+                    ]
+                },
+                "test",
+                0,
+            ),
+            ollama._parse_chat_response(
+                {"message": {"content": "", "tool_calls": [{"function": call}]}}, "test", 0
+            ),
+        ]
+    for response in responses:
+        assert response.raw_metadata["tool_calls"] == [call]
+        assert tool_called("weather", {"required": ["city"]}).evaluate(response).passed

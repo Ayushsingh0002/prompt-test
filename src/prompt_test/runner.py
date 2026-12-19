@@ -23,6 +23,8 @@ from prompt_test.assertions import (
     not_toxic,
     regex,
     semantic_similar,
+    tool_call_order,
+    tool_called,
 )
 from prompt_test.assertions import assert_all as _assert_all
 from prompt_test.config import parse_model_spec
@@ -215,6 +217,16 @@ class PromptTestResult:
     ) -> PromptTestResult:
         """Assert that response content matches *pattern*."""
         return self._run_assertion(regex(pattern, flags=flags))
+
+    def assert_tool_called(
+        self, name: str, args_schema: Mapping[str, Any] | None = None
+    ) -> PromptTestResult:
+        """Require at least one matching tool call."""
+        return self._run_assertion(tool_called(name, args_schema))
+
+    def assert_tool_call_order(self, names: list[str]) -> PromptTestResult:
+        """Require the exact sequence of tool names."""
+        return self._run_assertion(tool_call_order(names))
 
     def assert_json_schema(
         self,

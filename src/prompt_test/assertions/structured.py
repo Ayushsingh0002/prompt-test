@@ -10,6 +10,7 @@ from typing import Any
 import jsonschema
 
 from prompt_test.assertions.base import Assertion
+from prompt_test.security import redact_text
 from prompt_test.types import AssertionResult, PromptResponse
 
 _FENCED_JSON_RE = re.compile(
@@ -121,3 +122,55 @@ def assert_json_schema(
 ) -> AssertionResult:
     """Evaluate :func:`json_schema` and raise ``PromptAssertionError`` on failure."""
     return json_schema(schema, extract_fenced=extract_fenced).assert_pass(response)
+
+
+def _calls(response: PromptResponse) -> list[dict[str, Any]]:
+    calls = response.raw_metadata.get("tool_calls")
+    if not isinstance(calls, list):
+        return []
+    return [call for call in calls if isinstance(call, dict)]
+
+
+def _tool_result(kind: str, passed: bool, message: str) -> AssertionResult:
+    return AssertionResult(
+        name=kind, passed=passed, score=float(passed), threshold=1.0, message=redact_text(message)
+    )
+
+
+def tool_called(name: str, args_schema: Mapping[str, Any] | None = None) -> Assertion:
+    """Match any call with the given name and optional JSON Schema."""
+
+    def evaluate(response: PromptResponse) -> AssertionResult:
+        found = False
+        for call in _calls(response):
+            if call.get("name") != name:
+                continue
+            found = True
+            if args_schema is not None:
+                args = call.get("arguments")
+                if not isinstance(args, dict):
+                    continue
+                try:
+                    jsonschema.validate(args, dict(args_schema))
+                except jsonschema.SchemaError:
+                    return _tool_result("tool_called", False, "Invalid tool argument schema.")
+                except jsonschema.ValidationError:
+                    continue
+            return _tool_result("tool_called", True, "Matching tool call found.")
+        reason = "No matching arguments for" if found else "Missing tool call"
+        return _tool_result("tool_called", False, f"{reason}: {name}")
+
+    return Assertion(name="tool_called", evaluator=evaluate)
+
+
+def tool_call_order(names: list[str]) -> Assertion:
+    """Require an exact match, including repeated calls."""
+    expected = list(names)
+
+    def evaluate(response: PromptResponse) -> AssertionResult:
+        actual = [call.get("name") for call in _calls(response)]
+        if actual == expected:
+            return _tool_result("tool_call_order", True, "Tool order matched.")
+        return _tool_result("tool_call_order", False, f"Expected {expected}, got {actual}.")
+
+    return Assertion(name="tool_call_order", evaluator=evaluate)

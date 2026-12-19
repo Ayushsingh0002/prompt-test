@@ -41,6 +41,8 @@ from prompt_test.assertions import (
     regex_match,
     semantic_similar,
     semantic_similarity,
+    tool_call_order,
+    tool_called,
 )
 from prompt_test.cache import CacheStats, ResponseCache, SQLiteCache
 from prompt_test.config import (
@@ -239,5 +241,7 @@ __all__ = [
     "sanitize_error_message",
     "semantic_similar",
     "semantic_similarity",
+    "tool_call_order",
+    "tool_called",
     "wrap_untrusted_content",
 ]

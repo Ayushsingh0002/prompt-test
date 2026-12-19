@@ -10,6 +10,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 
 from prompt_test.costs import estimate_cost
+from prompt_test.providers._tool_calls import tool_metadata
 from prompt_test.types import BaseProvider, PromptRequest, PromptResponse, TokenUsage
 
 RuleResponder = str | Callable[[PromptRequest], str]
@@ -84,6 +85,7 @@ class MockProvider(BaseProvider):
         rules: Sequence[MockRule] | None = None,
         handler: Callable[[PromptRequest], str] | None = None,
         latency_ms: float = 0.0,
+        tool_calls: Sequence[dict[str, object]] = (),
         simulate_delay: bool = False,
         embedding_dim: int = 64,
         embeddings: Mapping[str, Sequence[float]] | None = None,
@@ -101,6 +103,7 @@ class MockProvider(BaseProvider):
                 evaluated via ``re.search`` against the prompt text.
             handler: Optional catch-all callable ``(PromptRequest) -> str``.
             latency_ms: Reported latency in milliseconds.
+            tool_calls: Ordered name and arguments dictionaries returned on each call.
             simulate_delay: When ``True`` and ``latency_ms > 0``, sleeps for
                 ``latency_ms`` milliseconds on each call.
             embedding_dim: Dimension of generated deterministic embeddings.
@@ -122,6 +125,7 @@ class MockProvider(BaseProvider):
         ]
         self._handler = handler
         self._latency_ms = latency_ms
+        self._tool_calls = tool_calls
         self._simulate_delay = simulate_delay
         self._embedding_dim = embedding_dim
         self._embeddings: dict[str, list[float]] = (
@@ -177,7 +181,7 @@ class MockProvider(BaseProvider):
             cost_usd=self.estimate_cost(model, usage),
             cached=False,
             finish_reason="stop",
-            raw_metadata={"mock": True},
+            raw_metadata={**({"mock": True}), **tool_metadata(self._tool_calls)},
         )
 
     def generate(self, request: PromptRequest) -> PromptResponse:
