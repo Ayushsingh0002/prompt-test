@@ -210,6 +210,10 @@ def pytest_configure(config: pytest.Config) -> None:
     )
     config.addinivalue_line(
         "markers",
+        "prompt_matrix(models): parametrize a prompt test across multiple provider/model specs.",
+    )
+    config.addinivalue_line(
+        "markers",
         "prompt_budget(max_usd=...): enforce a per-test USD cost cap.",
     )
     config.addinivalue_line(
@@ -217,6 +221,38 @@ def pytest_configure(config: pytest.Config) -> None:
         "prompt_no_cache: bypass response cache reads for this test.",
     )
     config.stash[_SESSION_KEY] = _SessionTracker()
+
+
+def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
+    """Parametrize tests decorated with ``@pytest.mark.prompt_matrix``."""
+    marker = metafunc.definition.get_closest_marker("prompt_matrix")
+    if marker is not None:
+        specs: list[str] = []
+        if marker.args:
+            if isinstance(marker.args[0], (list, tuple)):
+                specs.extend(str(s) for s in marker.args[0])
+            else:
+                specs.extend(str(s) for s in marker.args)
+        if "models" in marker.kwargs:
+            models_kw = marker.kwargs["models"]
+            if isinstance(models_kw, (list, tuple)):
+                specs.extend(str(s) for s in models_kw)
+            else:
+                specs.append(str(models_kw))
+
+        if specs and "prompt_runner" in metafunc.fixturenames:
+            metafunc.parametrize(
+                "prompt_runner",
+                specs,
+                ids=[s.replace(":", "-") for s in specs],
+                indirect=True,
+            )
+        elif specs:
+            metafunc.parametrize(
+                "prompt_model_spec",
+                specs,
+                ids=[s.replace(":", "-") for s in specs],
+            )
 
 
 def _extract_trial_params(item: pytest.Item) -> tuple[int, int]:
@@ -611,12 +647,20 @@ def prompt_runner(
 ) -> Generator[PromptRunner, None, None]:
     """Provide a per-test ``PromptRunner`` wired to cache, provider, snapshots, and budget."""
     model_marker = request.node.get_closest_marker("prompt_model")
+    matrix_spec: str | None = (
+        str(request.param) if hasattr(request, "param") and request.param else None
+    )
     override_provider: BaseProvider | None = None
     active_provider = prompt_provider
     effective_config = prompt_config
 
-    if model_marker is not None and model_marker.args:
+    spec: str | None = None
+    if matrix_spec:
+        spec = matrix_spec
+    elif model_marker is not None and model_marker.args:
         spec = str(model_marker.args[0])
+
+    if spec is not None:
         effective_config = prompt_config.model_copy(update={"default_model": spec})
         override_provider = _resolve_provider(effective_config, model_spec=spec)
         active_provider = override_provider
