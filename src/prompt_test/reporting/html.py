@@ -156,7 +156,87 @@ summary { cursor: pointer; color: var(--accent); font-size: 0.82rem; }
   max-height: 8rem;
   overflow-y: auto;
 }
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+.filter-group label {
+  color: var(--muted);
+  font-weight: 600;
+}
+.filter-input, .filter-select {
+  background: var(--surface-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.85rem;
+  outline: none;
+}
+.filter-input:focus, .filter-select:focus {
+  border-color: var(--accent);
+}
 footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 2rem; }
+"""
+
+_JS = """
+(function() {
+  function applyFilters() {
+    var searchInput = document.getElementById('filter-search');
+    var statusSelect = document.getElementById('filter-status');
+    var flakinessInput = document.getElementById('filter-flakiness');
+
+    var searchVal = (searchInput ? searchInput.value : '').toLowerCase();
+    var statusVal = statusSelect ? statusSelect.value : 'all';
+    var minFlakiness = flakinessInput ? parseFloat(flakinessInput.value) || 0.0 : 0.0;
+
+    var tbody = document.getElementById('test-results-body');
+    if (!tbody) return;
+    var rows = tbody.querySelectorAll('tr');
+    rows.forEach(function(row) {
+      var name = (row.getAttribute('data-test-name') || '').toLowerCase();
+      var status = row.getAttribute('data-status') || '';
+      var flakiness = parseFloat(row.getAttribute('data-flakiness')) || 0.0;
+
+      var isPass = status === 'pass' || status === 'flaky-pass';
+      var isFail = status === 'fail' || status === 'flaky-fail';
+      var matchesSearch = !searchVal || name.indexOf(searchVal) !== -1;
+      var matchesStatus = statusVal === 'all' ||
+                          (statusVal === 'pass' && isPass) ||
+                          (statusVal === 'fail' && isFail) ||
+                          (statusVal === 'flaky' && status.indexOf('flaky') !== -1);
+      var matchesFlakiness = flakiness >= minFlakiness;
+
+      if (matchesSearch && matchesStatus && matchesFlakiness) {
+        row.style.display = '';
+      } else {
+        row.style.display = 'none';
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    var searchInput = document.getElementById('filter-search');
+    var statusSelect = document.getElementById('filter-status');
+    var flakinessInput = document.getElementById('filter-flakiness');
+    if (searchInput) searchInput.addEventListener('input', applyFilters);
+    if (statusSelect) statusSelect.addEventListener('change', applyFilters);
+    if (flakinessInput) flakinessInput.addEventListener('input', applyFilters);
+  });
+})();
 """
 
 
@@ -208,13 +288,13 @@ def _render_trial_row(trial: TrialResult) -> str:
     score = flakiness_score(trial.pass_rate)
     is_flaky = 0.0 < trial.pass_rate < 1.0
     if trial.passed and is_flaky:
-        badge_cls, badge_lbl = "badge-flaky", "FLAKY PASS"
+        badge_cls, badge_lbl, status_attr = "badge-flaky", "FLAKY PASS", "flaky-pass"
     elif trial.passed:
-        badge_cls, badge_lbl = "badge-pass", "PASS"
+        badge_cls, badge_lbl, status_attr = "badge-pass", "PASS", "pass"
     elif is_flaky:
-        badge_cls, badge_lbl = "badge-fail", "FLAKY FAIL"
+        badge_cls, badge_lbl, status_attr = "badge-fail", "FLAKY FAIL", "flaky-fail"
     else:
-        badge_cls, badge_lbl = "badge-fail", "FAIL"
+        badge_cls, badge_lbl, status_attr = "badge-fail", "FAIL", "fail"
 
     details_html = ""
     if trial.outcomes:
@@ -225,7 +305,9 @@ def _render_trial_row(trial: TrialResult) -> str:
         )
 
     return (
-        "<tr>"
+        f'<tr data-test-name="{_esc(trial.test_id)}" '
+        f'data-status="{status_attr}" '
+        f'data-flakiness="{score:.2f}">'
         f'<td><div class="mono">{_esc(trial.test_id)}</div>{details_html}</td>'
         f'<td><span class="badge {badge_cls}">{badge_lbl}</span></td>'
         f'<td class="num">{trial.passed_trials}/{trial.total_trials} '
@@ -364,6 +446,28 @@ def render_html_report(
         "    </div>\n"
         "    <section>\n"
         "      <h2>Test Results</h2>\n"
+        '      <div class="filter-bar">\n'
+        '        <div class="filter-group">\n'
+        '          <label for="filter-search">Search:</label>\n'
+        '          <input type="text" id="filter-search" class="filter-input" '
+        'placeholder="Filter by test name..." aria-label="Search by test name">\n'
+        '        </div>\n'
+        '        <div class="filter-group">\n'
+        '          <label for="filter-status">Status:</label>\n'
+        '          <select id="filter-status" class="filter-select" '
+        'aria-label="Filter by test status">\n'
+        '            <option value="all">All</option>\n'
+        '            <option value="pass">Pass</option>\n'
+        '            <option value="fail">Fail</option>\n'
+        '            <option value="flaky">Flaky</option>\n'
+        '          </select>\n'
+        '        </div>\n'
+        '        <div class="filter-group">\n'
+        '          <label for="filter-flakiness">Min Flakiness:</label>\n'
+        '          <input type="number" id="filter-flakiness" class="filter-input" '
+        'min="0" max="1" step="0.05" value="0.00" aria-label="Minimum flakiness score">\n'
+        '        </div>\n'
+        '      </div>\n'
         '      <div class="table-wrap">\n'
         "        <table>\n"
         "          <thead>\n"
@@ -376,13 +480,14 @@ def render_html_report(
         '              <th class="num">Cost</th>\n'
         "            </tr>\n"
         "          </thead>\n"
-        f"          <tbody>{trial_rows}</tbody>\n"
+        f'          <tbody id="test-results-body">{trial_rows}</tbody>\n'
         "        </table>\n"
         "      </div>\n"
         "    </section>\n"
         f"    {provider_section}\n"
         "    <footer>Generated by prompt-test · self-contained report</footer>\n"
         "  </div>\n"
+        f"  <script>{_JS}</script>\n"
         "</body>\n"
         "</html>\n"
     )
