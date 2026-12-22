@@ -176,9 +176,9 @@ class TestReportingSecurityAndFormats:
         )
         html_doc = out_path.read_text(encoding="utf-8")
 
-        # Standalone: zero external CDNs or script tags
+        # Standalone: zero external CDNs or unescaped XSS script tags
         assert "<!DOCTYPE html>" in html_doc
-        assert "<script>" not in html_doc
+        assert "<script>alert" not in html_doc
         assert "<img " not in html_doc
         assert "&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;" in html_doc
         assert "&lt;img src=x onerror=alert(1)&gt;" in html_doc
@@ -195,6 +195,17 @@ class TestReportingSecurityAndFormats:
         assert "FLAKY PASS" in html_doc
         assert "FLAKY FAIL" in html_doc
         assert "Provider Breakdown" in html_doc
+
+        # Interactive filter bar and data attributes present
+        assert 'class="filter-bar"' in html_doc
+        assert 'id="filter-search"' in html_doc
+        assert 'id="filter-status"' in html_doc
+        assert 'id="filter-flakiness"' in html_doc
+        assert 'id="test-results-body"' in html_doc
+        assert 'data-test-name=' in html_doc
+        assert 'data-status=' in html_doc
+        assert 'data-flakiness=' in html_doc
+        assert 'applyFilters' in html_doc
 
         # Empty summary renders gracefully
         empty_html = render_html_report(_make_summary("empty", []))
