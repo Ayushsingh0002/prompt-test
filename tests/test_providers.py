@@ -11,6 +11,8 @@ import respx
 from prompt_test.providers import (
     AnthropicProvider,
     GeminiProvider,
+    GroqProvider,
+    LMStudioProvider,
     MockProvider,
     OllamaProvider,
     OpenAIProvider,
@@ -18,6 +20,8 @@ from prompt_test.providers import (
     ProviderRegistry,
     ProviderTimeoutError,
     RetryConfig,
+    TogetherProvider,
+    VLLMProvider,
     create_provider,
     sanitize_error_message,
 )
@@ -39,7 +43,17 @@ class TestProviderRegistry:
 
     def test_registry_names_get_register_and_create(self) -> None:
         reg = ProviderRegistry()
-        assert set(reg.names()) == {"anthropic", "gemini", "mock", "ollama", "openai"}
+        assert set(reg.names()) == {
+            "anthropic",
+            "gemini",
+            "groq",
+            "lmstudio",
+            "mock",
+            "ollama",
+            "openai",
+            "together",
+            "vllm",
+        }
 
         with pytest.raises(ProviderNotFoundError, match="Unknown provider"):
             reg.get("nonexistent")
@@ -541,3 +555,87 @@ class TestCloudProviders:
             pytest.raises(ProviderError, match="missing 'candidates'"),
         ):
             p.generate(PromptRequest(prompt="hi"))
+
+
+class TestOpenAIPresets:
+    """Verify OpenAI-compatible provider presets (Groq, Together, vLLM, LMStudio)."""
+
+    def test_preset_registry_and_missing_key_validation(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.delenv("GROQ_API_KEY", raising=False)
+        monkeypatch.delenv("TOGETHER_API_KEY", raising=False)
+        monkeypatch.delenv("TOGETHERAI_API_KEY", raising=False)
+        monkeypatch.delenv("VLLM_API_KEY", raising=False)
+        monkeypatch.delenv("LMSTUDIO_API_KEY", raising=False)
+
+        reg = ProviderRegistry()
+        assert {"groq", "together", "vllm", "lmstudio"} <= set(reg.names())
+
+        with pytest.raises(ProviderConfigError, match="Missing Groq API key"):
+            reg.create(model_spec="groq:llama-3.3-70b-versatile")
+
+        with pytest.raises(ProviderConfigError, match="Missing Together API key"):
+            reg.create(model_spec="together:meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo")
+
+        # Local presets default to non-empty dummy keys if unconfigured
+        vllm = reg.create(model_spec="vllm:default")
+        assert vllm.name == "vllm"
+
+        lmstudio = reg.create(model_spec="lmstudio:default")
+        assert lmstudio.name == "lmstudio"
+
+        # Direct class instantiation
+        assert GroqProvider(api_key="gkey", base_url="http://groq.test").name == "groq"
+        assert TogetherProvider(api_key="tkey", base_url="http://tog.test").name == "together"
+        assert VLLMProvider(api_key="vkey", base_url="http://vllm.test").name == "vllm"
+        assert LMStudioProvider(api_key="lkey", base_url="http://lm.test").name == "lmstudio"
+
+    @respx.mock
+    def test_groq_and_together_presets(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        groq_key = "gsk_" + "g" * 30
+        together_key = "tog_" + "t" * 30
+
+        groq_route = respx.post("https://api.groq.com/openai/v1/chat/completions").mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "id": "groq-1",
+                    "model": "llama-3.3-70b-versatile",
+                    "choices": [{"message": {"role": "assistant", "content": "groq ok"}}],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+                },
+            )
+        )
+
+        together_route = respx.post("https://api.together.xyz/v1/chat/completions").mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "id": "tog-1",
+                    "model": "meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo",
+                    "choices": [{"message": {"role": "assistant", "content": "together ok"}}],
+                    "usage": {"prompt_tokens": 12, "completion_tokens": 6, "total_tokens": 18},
+                },
+            )
+        )
+
+        groq = create_provider(
+            PromptTestConfig(), model_spec="groq:llama-3.3-70b-versatile", api_key=groq_key
+        )
+        assert groq.name == "groq"
+        resp1 = groq.generate(PromptRequest(prompt="hi groq"))
+        assert resp1.content == "groq ok"
+        assert groq_route.calls[0].request.headers["authorization"] == f"Bearer {groq_key}"
+
+        together = create_provider(
+            PromptTestConfig(),
+            model_spec="together:meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo",
+            api_key=together_key,
+        )
+        assert together.name == "together"
+        resp2 = together.generate(PromptRequest(prompt="hi together"))
+        assert resp2.content == "together ok"
+        assert (
+            together_route.calls[0].request.headers["authorization"] == f"Bearer {together_key}"
+        )

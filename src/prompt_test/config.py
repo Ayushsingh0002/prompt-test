@@ -27,9 +27,25 @@ _PROVIDER_API_KEY_ENV_VARS: dict[str, tuple[str, ...]] = {
     "openai": ("OPENAI_API_KEY",),
     "anthropic": ("ANTHROPIC_API_KEY",),
     "gemini": ("GEMINI_API_KEY", "GOOGLE_API_KEY"),
+    "groq": ("GROQ_API_KEY",),
+    "together": ("TOGETHER_API_KEY", "TOGETHERAI_API_KEY"),
+    "vllm": ("VLLM_API_KEY",),
+    "lmstudio": ("LMSTUDIO_API_KEY",),
 }
 
-_KNOWN_PROVIDERS: frozenset[str] = frozenset({"mock", "ollama", "openai", "anthropic", "gemini"})
+_KNOWN_PROVIDERS: frozenset[str] = frozenset(
+    {
+        "mock",
+        "ollama",
+        "openai",
+        "anthropic",
+        "gemini",
+        "groq",
+        "together",
+        "vllm",
+        "lmstudio",
+    }
+)
 
 
 class ConfigError(PromptTestError):

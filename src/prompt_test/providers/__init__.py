@@ -17,7 +17,13 @@ from prompt_test.providers.base import (
 from prompt_test.providers.gemini import GeminiProvider
 from prompt_test.providers.mock import MockProvider
 from prompt_test.providers.ollama import OllamaProvider
-from prompt_test.providers.openai import OpenAIProvider
+from prompt_test.providers.openai import (
+    GroqProvider,
+    LMStudioProvider,
+    OpenAIProvider,
+    TogetherProvider,
+    VLLMProvider,
+)
 from prompt_test.types import BaseProvider, PromptTestConfig, ProviderNotFoundError
 
 ProviderBuilder = Callable[..., BaseProvider]
@@ -33,6 +39,10 @@ class ProviderRegistry:
             "openai": OpenAIProvider,
             "anthropic": AnthropicProvider,
             "gemini": GeminiProvider,
+            "groq": GroqProvider,
+            "together": TogetherProvider,
+            "vllm": VLLMProvider,
+            "lmstudio": LMStudioProvider,
         }
 
     def register(self, name: str, builder: ProviderBuilder) -> None:
@@ -117,7 +127,9 @@ __all__ = [
     "DEFAULT_REGISTRY",
     "AnthropicProvider",
     "GeminiProvider",
+    "GroqProvider",
     "HTTPProviderBase",
+    "LMStudioProvider",
     "MockProvider",
     "OllamaProvider",
     "OpenAIProvider",
@@ -126,6 +138,8 @@ __all__ = [
     "ProviderRegistry",
     "ProviderTimeoutError",
     "RetryConfig",
+    "TogetherProvider",
+    "VLLMProvider",
     "create_provider",
     "sanitize_error_message",
 ]
