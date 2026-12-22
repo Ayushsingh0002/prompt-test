@@ -155,3 +155,30 @@ def test_snap(prompt_runner, prompt_snapshot):
         )
         res.assert_outcomes(failed=1)
         res.stdout.fnmatch_lines(["*BudgetExceededError*"])
+
+    def test_prompt_matrix_marker_multi_model_comparison(self, pytester: pytest.Pytester) -> None:
+        report_file = pytester.path / "matrix_summary.json"
+        pytester.makepyfile(
+            """
+            import pytest
+
+            @pytest.mark.prompt_matrix(["mock:model-a", "mock:model-b"])
+            def test_matrix_compare(prompt_runner):
+                res = prompt_runner.run("hello matrix")
+                res.assert_contains("Mock response")
+            """
+        )
+        res = pytester.runpytest(
+            "--prompt-no-cache",
+            "--prompt-report-json",
+            str(report_file),
+        )
+        res.assert_outcomes(passed=2)
+        res.stdout.fnmatch_lines(["*prompt-test summary*", "*Tests: 2 passed, 0 failed*"])
+
+        assert report_file.is_file()
+        summary = RunSummary.model_validate_json(report_file.read_text(encoding="utf-8"))
+        assert summary.passed == 2
+        assert summary.failed == 0
+        assert summary.total_tests == 2
+        assert len(summary.trials) == 2
