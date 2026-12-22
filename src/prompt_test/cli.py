@@ -11,6 +11,7 @@ Provides:
 
 from __future__ import annotations
 
+import html
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +21,7 @@ import typer
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
+from rich.text import Text
 
 from prompt_test import __version__
 from prompt_test.cache import ResponseCache
@@ -38,6 +40,7 @@ from prompt_test.security import redact_text
 from prompt_test.types import PromptTestError
 
 DiffFormat = Literal["table", "markdown", "json"]
+CacheStatsFormat = Literal["table", "json", "markdown"]
 
 app = typer.Typer(
     name="prompt-test",
@@ -467,6 +470,10 @@ def cache_stats(
             help="Cache directory or SQLite database file path.",
         ),
     ] = Path(".prompt_test_cache"),
+    output_format: Annotated[
+        CacheStatsFormat,
+        typer.Option("--format", help="Output format: table, json, or markdown."),
+    ] = "table",
 ) -> None:
     """Display SQLite cache statistics (entries, hit rate, size, path)."""
     console = Console()
@@ -479,14 +486,35 @@ def cache_stats(
         err_console.print(f"[red]Error:[/red] {redact_text(str(exc))}")
         raise typer.Exit(code=1) from exc
 
+    path = redact_text(str(stats.path))
+    if path != str(stats.path):
+        path = "[REDACTED:path]"
+
+    if output_format == "json":
+        safe_stats = stats.model_copy(update={"path": Path(path)})
+        typer.echo(safe_stats.model_dump_json(indent=2))
+        return
+
+    rows = [
+        ("Database Path", path),
+        ("Entries", f"{stats.entries:,}"),
+        ("Session Hits / Misses", f"{stats.hits} / {stats.misses}"),
+        ("Session Hit Rate", f"{stats.hit_rate * 100:.1f}%"),
+        ("Disk Size", _format_bytes(stats.size_bytes)),
+    ]
+    if output_format == "markdown":
+        typer.echo("| Metric | Value |\n| --- | --- |")
+        for metric, value in rows:
+            escaped = html.escape(value).replace("\\", "\\\\").replace("|", "\\|")
+            escaped = escaped.replace("\r", " ").replace("\n", " ")
+            typer.echo(f"| {metric} | {escaped} |")
+        return
+
     table = Table(title="prompt-test Cache Stats", header_style="bold cyan")
     table.add_column("Metric", style="bold")
     table.add_column("Value", justify="right")
-    table.add_row("Database Path", str(stats.path))
-    table.add_row("Entries", f"{stats.entries:,}")
-    table.add_row("Session Hits / Misses", f"{stats.hits} / {stats.misses}")
-    table.add_row("Session Hit Rate", f"{stats.hit_rate * 100:.1f}%")
-    table.add_row("Disk Size", _format_bytes(stats.size_bytes))
+    for metric, value in rows:
+        table.add_row(metric, Text(value))
     console.print(table)
 
 
