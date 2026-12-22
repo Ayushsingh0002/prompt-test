@@ -54,8 +54,14 @@ Inspect or clear the local SQLite response cache:
 
 ```bash
 prompt-test cache stats
+prompt-test cache stats --format json
+prompt-test cache stats --format markdown
 prompt-test cache clear
 ```
+
+The default format is a Rich table. JSON includes the six cache statistics fields
+with hit rate as a fraction and size in bytes. Hit and miss counts are session-local.
+Markdown emits a summary table. Paths containing recognized secret patterns are redacted.
 
 ## Pytest Plugin Flags
 
