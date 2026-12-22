@@ -374,6 +374,45 @@ class TestCLICommands:
         res3 = cli_runner.invoke(app, ["init", "--dir", str(proj), "--force"])
         assert res3.exit_code == 0
 
+    def test_cache_stats_formats(self, tmp_path: Path) -> None:
+        cache_dir = tmp_path / "cache"
+        with ResponseCache(cache_dir) as cache:
+            cache.put("key", PromptResponse(content="value", model="m", provider="mock"))
+
+        args = ["cache", "stats", "--cache-dir", str(cache_dir)]
+        default = cli_runner.invoke(app, args)
+        explicit = cli_runner.invoke(app, [*args, "--format", "table"])
+        assert default.exit_code == explicit.exit_code == 0
+        assert default.stdout == explicit.stdout
+        result = cli_runner.invoke(app, [*args, "--format", "json"])
+        assert result.exit_code == 0, result.stdout
+        payload = json.loads(result.stdout)
+        assert set(payload) == {"entries", "hits", "misses", "hit_rate", "size_bytes", "path"}
+        assert payload["entries"] == 1
+        assert payload["hits"] == payload["misses"] == payload["hit_rate"] == 0
+        assert payload["size_bytes"] > 0
+        assert Path(payload["path"]) == cache_dir / "cache.sqlite"
+
+        markdown = cli_runner.invoke(app, [*args, "--format", "markdown"])
+        assert markdown.exit_code == 0
+        assert markdown.stdout.startswith("| Metric | Value |")
+        assert "| Entries | 1 |" in markdown.stdout
+        assert "| Session Hit Rate | 0.0% |" in markdown.stdout
+        assert str(cache_dir / "cache.sqlite") in markdown.stdout
+        assert cli_runner.invoke(app, [*args, "--format", "xml"]).exit_code != 0
+
+    def test_cache_stats_redacts_secret_path(self, tmp_path: Path) -> None:
+        secret = "sk-" + "a" * 24
+        cache_dir = tmp_path / secret
+        for output_format in ("table", "json", "markdown"):
+            result = cli_runner.invoke(
+                app, ["cache", "stats", "--cache-dir", str(cache_dir), "--format", output_format]
+            )
+            assert result.exit_code == 0, result.stdout
+            assert secret not in result.stdout
+            assert str(tmp_path) not in result.stdout
+            assert "[REDACTED:path]" in result.stdout
+
     def test_run_report_diff_and_cache_commands(self, tmp_path: Path) -> None:
         proj = tmp_path / "cli_proj"
         assert cli_runner.invoke(app, ["init", "--dir", str(proj)]).exit_code == 0
