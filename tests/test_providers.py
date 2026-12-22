@@ -636,6 +636,4 @@ class TestOpenAIPresets:
         assert together.name == "together"
         resp2 = together.generate(PromptRequest(prompt="hi together"))
         assert resp2.content == "together ok"
-        assert (
-            together_route.calls[0].request.headers["authorization"] == f"Bearer {together_key}"
-        )
+        assert together_route.calls[0].request.headers["authorization"] == f"Bearer {together_key}"

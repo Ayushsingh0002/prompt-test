@@ -451,7 +451,7 @@ def render_html_report(
         '          <label for="filter-search">Search:</label>\n'
         '          <input type="text" id="filter-search" class="filter-input" '
         'placeholder="Filter by test name..." aria-label="Search by test name">\n'
-        '        </div>\n'
+        "        </div>\n"
         '        <div class="filter-group">\n'
         '          <label for="filter-status">Status:</label>\n'
         '          <select id="filter-status" class="filter-select" '
@@ -460,14 +460,14 @@ def render_html_report(
         '            <option value="pass">Pass</option>\n'
         '            <option value="fail">Fail</option>\n'
         '            <option value="flaky">Flaky</option>\n'
-        '          </select>\n'
-        '        </div>\n'
+        "          </select>\n"
+        "        </div>\n"
         '        <div class="filter-group">\n'
         '          <label for="filter-flakiness">Min Flakiness:</label>\n'
         '          <input type="number" id="filter-flakiness" class="filter-input" '
         'min="0" max="1" step="0.05" value="0.00" aria-label="Minimum flakiness score">\n'
-        '        </div>\n'
-        '      </div>\n'
+        "        </div>\n"
+        "      </div>\n"
         '      <div class="table-wrap">\n'
         "        <table>\n"
         "          <thead>\n"

@@ -202,10 +202,10 @@ class TestReportingSecurityAndFormats:
         assert 'id="filter-status"' in html_doc
         assert 'id="filter-flakiness"' in html_doc
         assert 'id="test-results-body"' in html_doc
-        assert 'data-test-name=' in html_doc
-        assert 'data-status=' in html_doc
-        assert 'data-flakiness=' in html_doc
-        assert 'applyFilters' in html_doc
+        assert "data-test-name=" in html_doc
+        assert "data-status=" in html_doc
+        assert "data-flakiness=" in html_doc
+        assert "applyFilters" in html_doc
 
         # Empty summary renders gracefully
         empty_html = render_html_report(_make_summary("empty", []))
