@@ -12,6 +12,7 @@ from prompt_test.assertions import (
     AssertionCallable,
     EmbedderInput,
     TokenKind,
+    char_count,
     contains,
     custom,
     json_schema,
@@ -25,6 +26,7 @@ from prompt_test.assertions import (
     semantic_similar,
     tool_call_order,
     tool_called,
+    word_count,
 )
 from prompt_test.assertions import assert_all as _assert_all
 from prompt_test.config import parse_model_spec
@@ -311,6 +313,22 @@ class PromptTestResult:
     def assert_max_cost(self, limit_usd: float) -> PromptTestResult:
         """Assert that response cost does not exceed *limit_usd*."""
         return self._run_assertion(max_cost(limit_usd))
+
+    def assert_word_count(
+        self,
+        min_words: int | None = None,
+        max_words: int | None = None,
+    ) -> PromptTestResult:
+        """Assert that response word count falls within ``[min_words, max_words]``."""
+        return self._run_assertion(word_count(min_words=min_words, max_words=max_words))
+
+    def assert_char_count(
+        self,
+        min_chars: int | None = None,
+        max_chars: int | None = None,
+    ) -> PromptTestResult:
+        """Assert that response character count falls within ``[min_chars, max_chars]``."""
+        return self._run_assertion(char_count(min_chars=min_chars, max_chars=max_chars))
 
     def assert_custom(
         self,

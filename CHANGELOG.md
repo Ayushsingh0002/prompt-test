@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - JSON and Markdown output formats for `prompt-test cache stats`, with secret-bearing paths redacted.
+- Added `word_count` and `char_count` length-budget assertions (plus `assert_word_count` / `assert_char_count` helpers and `PromptTestResult` chaining methods).
 
 ## [0.1.1] - 2026-12-17
 

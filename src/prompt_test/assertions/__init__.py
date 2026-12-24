@@ -12,12 +12,16 @@ from prompt_test.assertions.base import (
 )
 from prompt_test.assertions.budget import (
     TokenKind,
+    assert_char_count,
     assert_max_cost,
     assert_max_latency_ms,
     assert_max_tokens,
+    assert_word_count,
+    char_count,
     max_cost,
     max_latency_ms,
     max_tokens,
+    word_count,
 )
 from prompt_test.assertions.judge import (
     assert_llm_judge,
@@ -64,6 +68,7 @@ __all__ = [
     "EmbedderInput",
     "TokenKind",
     "assert_all",
+    "assert_char_count",
     "assert_contains",
     "assert_json_schema",
     "assert_llm_judge",
@@ -75,7 +80,9 @@ __all__ = [
     "assert_regex",
     "assert_semantic_similar",
     "assert_semantic_similarity",
+    "assert_word_count",
     "build_judge_request",
+    "char_count",
     "coerce_response",
     "compute_similarity",
     "contains",
@@ -98,4 +105,5 @@ __all__ = [
     "semantic_similarity",
     "tool_call_order",
     "tool_called",
+    "word_count",
 ]
