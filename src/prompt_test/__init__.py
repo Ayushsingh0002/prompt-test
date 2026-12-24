@@ -9,6 +9,7 @@ from prompt_test.assertions import (
     EmbedderInput,
     TokenKind,
     assert_all,
+    assert_char_count,
     assert_contains,
     assert_json_schema,
     assert_llm_judge,
@@ -20,7 +21,9 @@ from prompt_test.assertions import (
     assert_regex,
     assert_semantic_similar,
     assert_semantic_similarity,
+    assert_word_count,
     build_judge_request,
+    char_count,
     coerce_response,
     compute_similarity,
     contains,
@@ -43,6 +46,7 @@ from prompt_test.assertions import (
     semantic_similarity,
     tool_call_order,
     tool_called,
+    word_count,
 )
 from prompt_test.cache import CacheStats, ResponseCache, SQLiteCache
 from prompt_test.config import (
@@ -193,6 +197,7 @@ __all__ = [
     "__version__",
     "arun_trials",
     "assert_all",
+    "assert_char_count",
     "assert_contains",
     "assert_json_schema",
     "assert_llm_judge",
@@ -204,8 +209,10 @@ __all__ = [
     "assert_regex",
     "assert_semantic_similar",
     "assert_semantic_similarity",
+    "assert_word_count",
     "build_judge_request",
     "build_judge_system_prompt",
+    "char_count",
     "coerce_response",
     "compute_flakiness_score",
     "compute_similarity",
@@ -243,5 +250,6 @@ __all__ = [
     "semantic_similarity",
     "tool_call_order",
     "tool_called",
+    "word_count",
     "wrap_untrusted_content",
 ]

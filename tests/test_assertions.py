@@ -12,6 +12,7 @@ import pytest
 
 from prompt_test.assertions import (
     assert_all,
+    assert_char_count,
     assert_contains,
     assert_json_schema,
     assert_max_cost,
@@ -22,6 +23,8 @@ from prompt_test.assertions import (
     assert_regex,
     assert_semantic_similar,
     assert_semantic_similarity,
+    assert_word_count,
+    char_count,
     coerce_response,
     compute_similarity,
     contains,
@@ -42,6 +45,7 @@ from prompt_test.assertions import (
     semantic_similarity,
     tool_call_order,
     tool_called,
+    word_count,
 )
 from prompt_test.providers import AnthropicProvider, MockProvider, OllamaProvider, OpenAIProvider
 from prompt_test.runner import PromptTestResult
@@ -376,6 +380,64 @@ class TestBudgetAssertions:
             assert_max_cost(sample_response, 0.00001)
         with pytest.raises(ValueError, match="Cost limit"):
             max_cost(-0.01)
+
+    def test_word_count_and_char_count(self, sample_request: PromptRequest) -> None:
+        assert assert_word_count("one two three", min_words=2).passed is True
+        assert assert_word_count("one two three", max_words=3).passed is True
+        assert assert_word_count("one two three", min_words=3, max_words=3).passed is True
+        assert assert_word_count("one   two\nthree").passed is True
+
+        empty_words = word_count(min_words=0, max_words=0).evaluate("")
+        assert empty_words.passed is True
+        assert empty_words.details["actual"] == 0
+        assert word_count(min_words=1).evaluate("   \t\n  ").passed is False
+
+        fail_words = word_count(min_words=2, max_words=4).evaluate("solo")
+        assert fail_words.passed is False
+        assert fail_words.details == {"actual": 1, "min_words": 2, "max_words": 4}
+        assert "1" in fail_words.message
+        assert "[2, 4]" in fail_words.message
+
+        with pytest.raises(PromptAssertionError, match="Word count"):
+            assert_word_count("a b c d e", max_words=3)
+
+        assert assert_char_count("café", min_chars=4, max_chars=4).passed is True
+        assert assert_char_count("", min_chars=0, max_chars=0).passed is True
+        emoji_res = char_count(min_chars=7, max_chars=7).evaluate("hello 🚀")
+        assert emoji_res.passed is True
+        assert emoji_res.details["actual"] == 7
+
+        fail_chars = char_count(max_chars=5).evaluate("hello world")
+        assert fail_chars.passed is False
+        assert fail_chars.details == {"actual": 11, "min_chars": None, "max_chars": 5}
+        assert "11" in fail_chars.message
+        assert "<= 5" in fail_chars.message
+
+        with pytest.raises(PromptAssertionError, match="Character count"):
+            assert_char_count("hi", min_chars=5)
+
+        for bad_args in (
+            {"min_words": -1},
+            {"max_words": -1},
+            {"min_words": 5, "max_words": 3},
+        ):
+            with pytest.raises(ValueError):
+                word_count(**bad_args)
+
+        for bad_args in (
+            {"min_chars": -1},
+            {"max_chars": -1},
+            {"min_chars": 10, "max_chars": 2},
+        ):
+            with pytest.raises(ValueError):
+                char_count(**bad_args)
+
+        resp = PromptResponse(content="short summary here", model="m", provider="mock")
+        result = PromptTestResult(request=sample_request, response=resp)
+        result.assert_word_count(min_words=2, max_words=5).assert_char_count(
+            min_chars=10, max_chars=30
+        )
+        assert [a.name for a in result.assertions] == ["word_count", "char_count"]
 
 
 def test_mock_tools(sample_request: PromptRequest) -> None:
